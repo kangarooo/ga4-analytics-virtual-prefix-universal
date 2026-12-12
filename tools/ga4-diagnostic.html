@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>GA4 Diagnostic Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 50px auto; padding: 20px; }
+        .test { background: #f0f0f0; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+        pre { background: #fff; padding: 10px; border: 1px solid #ddd; overflow-x: auto; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; margin: 5px; }
+        button:hover { background: #0056b3; }
+    </style>
+</head>
+<body>
+    <h1>🔍 GA4 Diagnostic Test</h1>
+    <p>This page will test if GA4 tracking is working independently of WordPress.</p>
+
+    <div class="test info">
+        <h3>Test Configuration</h3>
+        <p><strong>Measurement ID:</strong> G-13NFCLVFKD</p>
+        <p><strong>Current URL:</strong> <span id="currentUrl"></span></p>
+        <p><strong>Test Prefix:</strong> runalatviski.latvijai.lv</p>
+    </div>
+
+    <div class="test">
+        <h3>Step 1: Check if gtag.js loads</h3>
+        <p id="gtagStatus">⏳ Testing...</p>
+    </div>
+
+    <div class="test">
+        <h3>Step 2: Send test page view</h3>
+        <button onclick="sendTestPageView()">Send Test Page View</button>
+        <p id="pageViewStatus"></p>
+    </div>
+
+    <div class="test">
+        <h3>Step 3: Send test event</h3>
+        <button onclick="sendTestEvent()">Send Test Event</button>
+        <p id="eventStatus"></p>
+    </div>
+
+    <div class="test">
+        <h3>Step 4: Check Network Requests</h3>
+        <p>Open DevTools (F12) → Network tab, then click the buttons above.</p>
+        <p>Look for requests to:</p>
+        <ul>
+            <li><code>google-analytics.com/g/collect</code></li>
+            <li><code>googletagmanager.com/gtag/js</code></li>
+        </ul>
+        <p>If you see these requests with status 200 = ✅ Working</p>
+        <p>If they're blocked/red = ❌ Ad blocker or firewall issue</p>
+    </div>
+
+    <div class="test">
+        <h3>Console Log</h3>
+        <pre id="consoleLog"></pre>
+    </div>
+
+    <div class="test info">
+        <h3>📊 Check GA4 Realtime Now</h3>
+        <p>1. Open <a href="https://analytics.google.com" target="_blank">Google Analytics</a></p>
+        <p>2. Select property with ID: <strong>G-13NFCLVFKD</strong></p>
+        <p>3. Go to <strong>Reports → Realtime</strong></p>
+        <p>4. Click the buttons above and watch for activity</p>
+        <p>5. You should see events appearing within 10-30 seconds</p>
+    </div>
+
+    <!-- GA4 Code -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-13NFCLVFKD"></script>
+    <script>
+        let logs = [];
+
+        function log(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            const logMessage = `[${timestamp}] ${message}`;
+            logs.push(logMessage);
+            document.getElementById('consoleLog').textContent = logs.join('\n');
+            console.log(logMessage);
+        }
+
+        // Initialize
+        document.getElementById('currentUrl').textContent = window.location.href;
+
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+
+        // Configure GA4 with prefix
+        gtag('config', 'G-13NFCLVFKD', {
+            page_path: '/runalatviski.latviaji.lv' + window.location.pathname,
+            page_prefix: 'runalatviski.latviaji.lv',
+            page_location: window.location.href,
+            page_title: 'GA4 Diagnostic Test',
+            debug_mode: true
+        });
+
+        log('GA4 initialized with config');
+
+        // Check if gtag loaded
+        setTimeout(() => {
+            if (typeof gtag === 'function') {
+                document.getElementById('gtagStatus').innerHTML = '✅ gtag.js loaded successfully';
+                document.getElementById('gtagStatus').className = 'success';
+                log('✅ gtag.js loaded');
+            } else {
+                document.getElementById('gtagStatus').innerHTML = '❌ gtag.js failed to load (ad blocker?)';
+                document.getElementById('gtagStatus').className = 'error';
+                log('❌ gtag.js failed to load');
+            }
+        }, 2000);
+
+        function sendTestPageView() {
+            log('Sending test page view...');
+            gtag('event', 'page_view', {
+                page_path: '/runalatviski.latviaji.lv/test-page',
+                page_prefix: 'runalatviski.latviaji.lv',
+                page_title: 'Test Page View'
+            });
+            document.getElementById('pageViewStatus').innerHTML = '✅ Page view sent! Check Network tab and GA4 Realtime.';
+            document.getElementById('pageViewStatus').className = 'success';
+            log('✅ Page view event sent');
+        }
+
+        function sendTestEvent() {
+            log('Sending test event...');
+            gtag('event', 'test_button_click', {
+                event_category: 'diagnostic',
+                event_label: 'Test Event',
+                event_prefix: 'runalatviski.latviaji.lv',
+                value: 1
+            });
+            document.getElementById('eventStatus').innerHTML = '✅ Event sent! Check Network tab and GA4 Realtime.';
+            document.getElementById('eventStatus').className = 'success';
+            log('✅ Custom event sent: test_button_click');
+        }
+
+        // Listen for dataLayer pushes
+        const originalPush = window.dataLayer.push;
+        window.dataLayer.push = function() {
+            log('DataLayer push: ' + JSON.stringify(arguments[0]));
+            return originalPush.apply(this, arguments);
+        };
+    </script>
+</body>
+</html>
