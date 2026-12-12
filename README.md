@@ -1,334 +1,86 @@
 # GA4 Virtual Prefix (Universal)
 
-**Version:** 3.0.0  
-**Author:** Open Network  
-**License:** GPL v2 or later  
-**Requires WordPress:** 5.0 or higher  
-**Requires PHP:** 7.0 or higher  
+A WordPress plugin that tracks many sites in **one** Google Analytics 4 property and keeps them apart by putting each site's domain in front of the page path.
 
-## 📋 Description
+| Visitor opens | GA4 "Page path" shows |
+|---|---|
+| `https://latvijai.lv/about` | `/latvijai.lv/about` |
+| `https://runalatviski.latvijai.lv/about` | `/runalatviski.latvijai.lv/about` |
+| `https://www.example.com/contact` | `/example.com/contact` (`www.` removed) |
 
-GA4 Virtual Prefix is a WordPress plugin that automatically prefixes Google Analytics 4 (GA4) page paths with domain names, enabling you to track multiple sites in a single GA4 property while keeping data separated and organized.
+Works on single sites, subdomain and subdirectory multisites, and multisites with mapped domains.
 
-Perfect for:
-- Multisite networks with multiple subdomains
-- Single sites with multiple subdomains
-- Agencies managing multiple client sites
-- Companies with multiple branded domains
+**Version:** 3.1.0 · **Requires:** WordPress 5.3+, PHP 7.0+ · **License:** GPL v2 or later
 
-## 🎯 Key Features
+## Installation
 
-- **Automatic Domain Prefixing** - Every page path is automatically prefixed with the domain name
-- **Multisite Support** - Configure once for the entire network or customize per-site
-- **Single-Site Support** - Works perfectly on standalone WordPress installations
-- **Subdomain Detection** - Automatically detects and prefixes subdomains
-- **Custom Override** - Manually set custom prefixes when needed
-- **Admin Exclusion** - Optionally exclude admin traffic from analytics
-- **Custom Events API** - JavaScript function for tracking custom events with automatic prefixing
-- **Clean Code** - Well-documented, follows WordPress coding standards
+1. On GitHub choose **Code → Download ZIP**.
+2. WordPress admin → **Plugins → Add New → Upload Plugin** → choose the ZIP.
+3. **Network Activate** on a multisite, **Activate** on a single site.
 
-## 📊 How It Works
+## Settings
 
-Instead of tracking pages as:
-```
-/about
-/contact
-/blog/post-title
-```
+### Multisite — Network Admin → Settings → GA4 Virtual Prefix
+- **GA4 Measurement ID** – used by every site that has no ID of its own.
+- **Exclude logged-in administrators** – default on.
+- **Prefix override** – leave blank. A value here gives *all* sites the same prefix.
 
-The plugin tracks them as:
-```
-/example.com/about
-/blog.example.com/contact
-/shop.example.com/blog/post-title
-```
+### Every site — Settings → GA4 Virtual Prefix
+- **GA4 Measurement ID** – leave blank to use the network ID; fill in to send this site to a different property.
+- **Exclude logged-in administrators**
+- **Prefix override** – leave blank to use the site's domain (shown as placeholder), or type your own, e.g. `maskedtruth`.
 
-This allows you to:
-- Use a single GA4 property for all sites
-- Filter and segment by domain in GA4 reports
-- Compare traffic across different sites
-- Maintain organized, clean analytics data
+The info box at the top of the page shows the prefix and the Measurement ID actually in use.
 
-## 🚀 Installation
+### Which setting wins
 
-### Automatic Installation (Recommended)
-1. Download the plugin ZIP file
-2. Go to WordPress Admin → Plugins → Add New
-3. Click "Upload Plugin"
-4. Choose the ZIP file and click "Install Now"
-5. Click "Activate Plugin" (or "Network Activate" for multisite)
+| Setting | Order |
+|---|---|
+| Measurement ID | site → network → none (tracking off) |
+| Prefix | site override → network override → site domain |
+| Exclude admins | site → network → on |
 
-### Manual Installation
-1. Download and unzip the plugin
-2. Upload the `ga4-virtual-prefix-universal` folder to `/wp-content/plugins/`
-3. Go to WordPress Admin → Plugins
-4. Activate "GA4 Virtual Prefix (Universal)"
-5. For multisite: Network Activate in Network Admin
+## How it works
 
-## ⚙️ Configuration
+The plugin outputs the standard gtag.js snippet in `<head>` and sets `page_location` to a virtual URL that contains the prefix:
 
-### For Multisite Networks
-
-1. Go to **Network Admin → Settings → GA4 Virtual Prefix**
-2. Enter your **GA4 Measurement ID** (format: G-XXXXXXXXXX)
-3. Choose whether to **Exclude logged-in admins**
-4. Optionally set a **Prefix Override** for custom naming
-5. Click **Save Network Settings**
-
-Individual subsites can also access **Settings → GA4 Virtual Prefix** to:
-- Override the network GA4 ID with their own
-- Customize their prefix
-- Adjust admin exclusion
-
-### For Single Sites
-
-1. Go to **Settings → GA4 Virtual Prefix**
-2. Enter your **GA4 Measurement ID** (format: G-XXXXXXXXXX)
-3. Choose whether to **Exclude logged-in admins**
-4. Optionally set a **Prefix Override** for custom naming
-5. Click **Save Changes**
-
-## 📖 Usage Examples
-
-### Example 1: Basic Multisite Setup
-```
-Network Settings:
-- GA4 ID: G-ABC123XYZ
-- Exclude Admins: Yes
-- Prefix Override: (leave blank)
-
-Result:
-- example.com → /example.com/page
-- blog.example.com → /blog.example.com/page
-- shop.example.com → /shop.example.com/page
-```
-
-### Example 2: Custom Prefix Override
-```
-Site Settings:
-- GA4 ID: (inherit from network)
-- Prefix Override: custom-brand
-
-Result:
-- All pages tracked as /custom-brand/page
-```
-
-### Example 3: Per-Site GA4 IDs
-```
-Network Setting:
-- GA4 ID: G-NETWORK123
-
-Subsite 1 Setting:
-- GA4 ID: G-CLIENT456
-
-Result:
-- Main site uses G-NETWORK123
-- Subsite 1 uses G-CLIENT456 (independent tracking)
-```
-
-## 🔧 Custom Event Tracking
-
-The plugin provides a JavaScript API for tracking custom events:
-
-```javascript
-// Basic event
-window.ga4vp_event('button_click', {
-    button_name: 'signup',
-    location: 'header'
-});
-
-// The event_prefix is automatically added:
-// event_prefix: 'example.com'
-
-// E-commerce event example
-window.ga4vp_event('purchase', {
-    transaction_id: 'T12345',
-    value: 99.99,
-    currency: 'USD'
+```js
+gtag('config', 'G-XXXXXXXXXX', {
+    page_location: location.protocol + '//' + location.host + '/' + prefix + location.pathname + location.search,
+    page_prefix: prefix
 });
 ```
 
-## 🐛 Troubleshooting
+GA4 builds its *Page path* dimension from `page_location`. (Versions before 3.1.0 used `page_path`, a Universal Analytics parameter that GA4 ignores, so the prefix never showed up in reports.)
 
-### No data appearing in GA4?
+The domain is read from the site's configured address (`home_url()`), not from the request's Host header, so a page cache can't store a wrong or spoofed prefix.
 
-**Check the following:**
+### Optional: report on the prefix as its own column
+Each hit also carries a `page_prefix` parameter. To use it in reports, in GA4 go to **Admin → Custom definitions → Create custom dimension**, scope *Event*, parameter `page_prefix`. GA4's built-in **Hostname** dimension is another way to split traffic by site.
 
-1. **Correct Measurement ID** - Verify you entered the right G-XXXXXXXXXX
-2. **Admin Exclusion** - If enabled, test in a private/incognito window
-3. **Clear Cache** - Clear all WordPress caching plugins
-4. **Ad Blockers** - Disable browser ad blockers for testing
-5. **Browser Console** - Check F12 Developer Tools for JavaScript errors
-6. **Network Tab** - Look for requests to `google-analytics.com/g/collect`
+## Custom events
 
-### Debug Mode
-
-When logged in as an administrator, view the page source to see debug information:
-
-```html
-<!-- GA4 Virtual Prefix Debug -->
-<!-- Version: 3.0.0 -->
-<!-- Multisite: Yes/No -->
-<!-- Current Domain: example.com -->
-<!-- Measurement ID: G-XXXXXXXXXX -->
-<!-- Prefix: example.com -->
-<!-- Exclude Admins: Yes/No -->
-<!-- /GA4 Virtual Prefix Debug -->
+```js
+window.ga4vp_event('signup_click', { location: 'header' });
+// sends event "signup_click" with event_prefix: 'example.com' added
 ```
 
-### Wrong prefix showing?
+## Troubleshooting
 
-1. **Clear all caches** - WordPress cache, browser cache, CDN cache
-2. **Check override field** - Make sure it's empty if you want auto-detection
-3. **Wait a few minutes** - Some caching can take time to expire
-4. **Hard refresh** - Press Ctrl+Shift+R (Cmd+Shift+R on Mac)
+- **No code in the page source** – are you logged in as an admin with exclusion on? Use a private window. Admins see an HTML comment like `<!-- GA4 Virtual Prefix 3.1.0 | ID: … | Prefix: … -->` that shows what's configured.
+- **Old prefix still showing** – clear your page cache (and CDN cache).
+- **Nothing in GA4 Realtime** – check the Measurement ID under GA4 **Admin → Data streams**, turn off ad blockers, and look in DevTools → Network for requests to `google-analytics.com/g/collect`.
+- **Test GA4 without WordPress** – upload `tools/ga4-diagnostic.html`, open it, and watch Realtime. Delete it afterwards.
+- **Reset all settings** – deleting the plugin from the Plugins screen removes every option it stored. `tools/ga4vp-cleanup.php` does the same without uninstalling; delete it right after use.
 
-### Settings not saving in multisite?
-
-1. **Network Activate** - Make sure plugin is network activated
-2. **Check permissions** - You need `manage_network_options` capability
-3. **PHP errors** - Check your error logs for any PHP warnings
-
-## 🗑️ Database Cleanup
-
-If you need to completely reset the plugin settings:
-
-### Option 1: Use WordPress Uninstaller
-1. Deactivate the plugin
-2. Delete the plugin
-3. All settings will be automatically removed
-
-### Option 2: Manual Cleanup
-Run these SQL queries in phpMyAdmin (backup first!):
-
-```sql
--- For multisite
-DELETE FROM wp_sitemeta WHERE meta_key LIKE 'ga4vp_%';
-
--- For all sites
-DELETE FROM wp_options WHERE option_name LIKE 'ga4vp_%';
-```
-
-## 📋 Requirements
-
-- WordPress 5.0 or higher
-- PHP 7.0 or higher
-- Valid Google Analytics 4 property
-- `manage_options` capability (for site settings)
-- `manage_network_options` capability (for network settings in multisite)
-
-## 🔐 Security
-
-The plugin follows WordPress security best practices:
-
-- All user input is sanitized
-- All output is escaped
-- Nonce verification on form submissions
-- Capability checks on all admin pages
-- No data is stored in cookies or external databases
-- Admin exclusion prevents data pollution
-
-## 🆘 Support
-
-### Getting Help
-
-1. **Check the Troubleshooting section** above
-2. **Review debug output** in page source when logged in as admin
-3. **Test with diagnostic tool** (see below)
-4. **Check GA4 Realtime** reports to see if data is arriving
-
-### Diagnostic Test
-
-Create a simple HTML file to test GA4 independently:
-
-```html
-<!DOCTYPE html>
-<html>
-<head>
-    <title>GA4 Test</title>
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        gtag('config', 'G-XXXXXXXXXX', {
-            page_path: '/test-domain.com/test-page'
-        });
-    </script>
-</head>
-<body>
-    <h1>GA4 Test Page</h1>
-    <p>Check GA4 Realtime to see if this page appears.</p>
-</body>
-</html>
-```
-
-If this works but the plugin doesn't, the issue is with WordPress configuration.
-
-## 📝 Changelog
-
-### Version 3.0.0 (2024)
-- Complete code rewrite from scratch
-- Improved code organization and documentation
-- Better priority system for settings
-- Enhanced form accessibility
-- Added uninstall cleanup handler
-- Improved debug output
-- Better WordPress coding standards compliance
-- Added GPL license header
-
-### Version 2.7.0
-- Removed root prefix option (simplified)
-- Added settings page to individual subsites
-- Improved empty prefix clearing logic
-- Added priority 1 to wp_head hook
-
-### Version 2.6.0
-- Added network-wide prefix override
-- Improved multisite support
-- Fixed subdomain detection
-- Added debug output
-
-### Version 2.5.0
-- Initial release
-
-## 📄 License
-
-This plugin is licensed under the GPL v2 or later.
+## Repository layout
 
 ```
-This program is free software; you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation; either version 2 of the License, or
-(at your option) any later version.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-GNU General Public License for more details.
+ga4-virtual-prefix-universal.php   the plugin (single file)
+tools/ga4-diagnostic.html          standalone GA4 test page
+tools/ga4vp-cleanup.php            one-off settings reset script
+PLUGIN-SPECIFICATION.md            technical specification
+CHANGELOG.md                       version history
 ```
 
-## 🤝 Contributing
-
-Contributions are welcome! If you find a bug or have a feature request:
-
-1. Check existing issues first
-2. Create a detailed bug report or feature request
-3. Include WordPress version, PHP version, and multisite status
-4. Provide debug output if applicable
-
-## 📞 Contact
-
-**Author:** Open Network  
-**Plugin URI:** [Your Website]  
-**Support:** [Your Support URL]
-
-## ⭐ Credits
-
-Built with ❤️ for the WordPress community.
-
-Special thanks to everyone who provided feedback and testing.
-
----
-
-**Enjoy using GA4 Virtual Prefix!** If it helps your analytics workflow, please consider leaving a review. 🙏
+Each version is one commit in the history, each on top of the previous: 2.5.0 → 2.7.0 → 3.0.0 → 3.1.0.

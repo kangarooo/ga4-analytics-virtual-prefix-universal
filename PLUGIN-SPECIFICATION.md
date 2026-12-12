@@ -2,7 +2,7 @@
 
 ## Overview
 **Plugin Name:** GA4 Virtual Prefix (Universal)  
-**Version:** 2.7.0  
+**Version:** 3.1.0  
 **Purpose:** Automatically prefix GA4 page paths with domain names to enable multi-site analytics tracking in a single GA4 property  
 **Author:** Open Network  
 
@@ -72,7 +72,7 @@ This plugin automatically prefixes all GA4 page paths with the site's domain nam
 ## Technical Specifications
 
 ### Installation Requirements
-- **WordPress Version:** 5.0 or higher
+- **WordPress Version:** 5.3 or higher
 - **PHP Version:** 7.0 or higher
 - **Multisite Compatibility:** Full support for subdomain and subdirectory multisite
 - **Network Activation:** Recommended for multisite (Network: true header)
@@ -116,26 +116,26 @@ window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());
 
-gtag('config', 'G-XXXXXXXXXX', {
-    page_path: '/domain.com' + window.location.pathname,
-    page_prefix: 'domain.com',
-    page_location: window.location.href,
-    page_title: document.title
-});
-
-window.ga4vp_event = function(name, params) {
-    params = params || {};
-    params.event_prefix = 'domain.com';
-    gtag('event', name, params);
-};
+(function () {
+    var prefix = 'domain.com';
+    var l = window.location;
+    gtag('config', 'G-XXXXXXXXXX', {
+        page_location: l.protocol + '//' + l.host + '/' + prefix + l.pathname + l.search,
+        page_prefix: prefix
+    });
+    window.ga4vp_event = function (name, params) {
+        params = params || {};
+        params.event_prefix = prefix;
+        gtag('event', name, params);
+    };
+})();
 </script>
 ```
 
 #### Parameters Sent to GA4
-- `page_path` - Virtual path with domain prefix
-- `page_prefix` - The domain prefix (custom dimension)
-- `page_location` - Full URL (standard GA4 parameter)
-- `page_title` - Page title (standard GA4 parameter)
+- `page_location` - Virtual URL with the prefix as the first path segment; GA4 derives *Page path* from it
+- `page_prefix` - The domain prefix (register as an event-scoped custom dimension to report on it)
+- Page title and referrer are left to gtag's defaults
 - `event_prefix` - Domain prefix added to all custom events
 
 ---
@@ -435,7 +435,16 @@ When logged in as admin, HTML comments show:
 
 ## Version History
 
-### 2.7.0 (Current)
+### 3.1.0 (Current)
+- Prefix sent via `page_location` (GA4 ignores `page_path`)
+- Domain read from `home_url()` instead of the HTTP Host header
+- Measurement ID and prefix validation
+- See CHANGELOG.md for the full list
+
+### 3.0.0
+- Full rewrite with site → network → default priority
+
+### 2.7.0
 - Removed root prefix option (simplified)
 - Added settings page to individual subsites
 - Improved empty prefix clearing logic
